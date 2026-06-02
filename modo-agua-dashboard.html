@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Modo Agua — Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #eeecea;
+    --border: rgba(0,0,0,0.10);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-mid: #B5D4F4;
+    --green: #3B6D11;
+    --green-light: #EAF3DE;
+    --amber: #854F0B;
+    --amber-light: #FAEEDA;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --surface: #242422;
+      --surface2: #2e2e2c;
+      --border: rgba(255,255,255,0.10);
+      --border2: rgba(255,255,255,0.18);
+      --text: #f0ede8;
+      --text2: #a8a69f;
+      --text3: #6e6d68;
+      --blue: #378ADD;
+      --blue-light: #042C53;
+      --blue-mid: #0C447C;
+      --green: #97C459;
+      --green-light: #173404;
+      --amber: #EF9F27;
+      --amber-light: #412402;
+      --red: #E24B4A;
+      --red-light: #501313;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ─── TOPBAR ─── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border2);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon i { font-size: 20px; color: #E6F1FB; }
+  .logo-name { font-size: 17px; font-weight: 600; color: var(--text); }
+  .logo-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .month-btn {
+    background: transparent;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 5px 11px;
+    font-size: 12px;
+    color: var(--text2);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .month-btn:hover { background: var(--surface2); }
+  .month-btn.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+
+  /* ─── LAYOUT ─── */
+  .page { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin: 1.75rem 0 0.75rem;
+  }
+
+  /* ─── METRIC CARDS ─── */
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+
+  .mcard {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+  }
+  .mcard-label {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .mcard-label i { font-size: 13px; }
+  .mcard-val {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+  }
+  .mcard-val.blue { color: var(--blue); }
+  .mcard-val.green { color: var(--green); }
+  .mcard-val.amber { color: var(--amber); }
+  .mcard-val.red { color: var(--red); }
+  .mcard-delta {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 6px;
+  }
+  .mcard-delta.up { color: var(--green); }
+  .mcard-delta.dn { color: var(--red); }
+
+  /* ─── CHART CARDS ─── */
+  .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-top: 1rem; }
+  .chart-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+  }
+  .chart-card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    margin-bottom: 1rem;
+  }
+
+  /* ─── LEGEND ─── */
+  .legend { display: flex; gap: 16px; margin-bottom: 12px; font-size: 11px; color: var(--text3); flex-wrap: wrap; }
+  .leg { display: flex; align-items: center; gap: 5px; }
+  .leg-sq { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ─── BAR CHART HORIZONTAL ─── */
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+  .bar-label { width: 70px; font-size: 11px; color: var(--text3); text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; display: flex; gap: 3px; align-items: center; }
+  .bar-fill {
+    height: 22px;
+    border-radius: 4px;
+    display: flex; align-items: center; padding: 0 7px;
+    font-size: 11px; font-weight: 600;
+    min-width: 6px;
+    transition: width 0.4s ease;
+  }
+  .bar-cur-c { background: var(--blue-mid); color: #0C447C; }
+  .bar-prev-c { background: #D3D1C7; color: #444441; }
+
+  /* ─── TABLE ─── */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tbl th {
+    text-align: left; padding: 7px 10px;
+    color: var(--text3);
+    border-bottom: 0.5px solid var(--border);
+    font-weight: 500; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .tbl td {
+    padding: 8px 10px;
+    color: var(--text);
+    border-bottom: 0.5px solid var(--border);
+  }
+  .tbl tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block; padding: 2px 9px;
+    border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .b-green { background: var(--green-light); color: var(--green); }
+  .b-amber { background: var(--amber-light); color: var(--amber); }
+  .b-red   { background: var(--red-light);   color: var(--red); }
+
+  /* ─── KPI ROW ─── */
+  .kpi-row {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+  .kpi-item { text-align: center; }
+  .kpi-val { font-size: 20px; font-weight: 700; color: var(--blue); }
+  .kpi-lbl { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+  .kpi-div { width: 1px; height: 36px; background: var(--border); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 640px) {
+    .topbar { padding: 0 1rem; }
+    .page { padding: 1rem 1rem 3rem; }
+    .topbar-right { gap: 4px; }
+    .month-btn { padding: 4px 7px; font-size: 11px; }
+    .charts-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon"><i class="ti ti-droplet"></i></div>
+    <div>
+      <div class="logo-name">Modo Agua</div>
+      <div class="logo-sub">Dashboard mensual</div>
+    </div>
+  </div>
+  <div class="topbar-right" id="month-btns"></div>
+</div>
+
+<div class="page">
+
+  <!-- KPI STRIP -->
+  <div class="kpi-row" id="kpi-strip"></div>
+
+  <!-- CLIENTES & EQUIPOS -->
+  <div class="section-label">Clientes y equipos</div>
+  <div class="grid4" id="grid-clientes"></div>
+
+  <!-- FACTURACION -->
+  <div class="section-label">Facturación mensual</div>
+  <div class="grid3" id="grid-facturacion"></div>
+
+  <!-- COBROS -->
+  <div class="section-label">Cobros</div>
+  <div class="grid2" id="grid-cobros"></div>
+
+  <!-- CHARTS -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-card-title">Nuevos clientes por mes</div>
+      <div style="position:relative;height:240px">
+        <canvas id="chart-altas" role="img" aria-label="Nuevos clientes por mes"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-title">Revenue mensual (últimos 6 meses)</div>
+      <div style="position:relative;height:240px">
+        <canvas id="chart-revenue" role="img" aria-label="Revenue mensual últimos 6 meses"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLA COBRAR -->
+  <div class="section-label">Clientes sin precio asignado (a cobrar)</div>
+  <div class="chart-card">
+    <table class="tbl" id="tbl-cobrar">
+      <thead><tr><th>#</th><th>Alta</th><th>Dispensers</th><th>Estado</th></tr></thead>
+      <tbody id="tbody-cobrar"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ───────────────────────────────────────────────────────────────
+const data = [
+{"e":"Activo","c":"CHURN","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":27999,"n":23140,"iv":4859,"t":27999,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":24200,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":27951,"n":23100,"iv":4851,"t":27951,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":29040,"n":48000,"iv":10080,"t":58080,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":23500,"n":38843,"iv":8157,"t":47000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":7,"p":25000,"n":144628,"iv":30372,"t":175000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29645,"n":24500,"iv":5145,"t":29645,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24003,"n":19837,"iv":4166,"t":24003,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2025-01-12"},
+{"e":"Inactivo","c":"CHURN","d":2,"p":26000,"n":42975,"iv":9025,"t":52000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24400,"n":40331,"iv":8469,"t":48800,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":22500,"n":55785,"iv":11715,"t":67500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":28435,"n":47000,"iv":9870,"t":56870,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":8,"p":24000,"n":158678,"iv":33322,"t":192000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24001,"n":39671,"iv":8331,"t":48002,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24101,"n":19918,"iv":4183,"t":24101,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24200,"n":20000,"iv":4200,"t":24200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28798,"n":23800,"iv":4998,"t":28798,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29161,"n":24100,"iv":5061,"t":29161,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23300,"n":19256,"iv":4044,"t":23300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24100,"n":19917,"iv":4183,"t":24100,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29040,"n":24000,"iv":5040,"t":29040,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":28436,"n":117504,"iv":24676,"t":142180,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":23200,"n":57521,"iv":12079,"t":69600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22500,"n":18595,"iv":3905,"t":22500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24500,"n":40496,"iv":8504,"t":49000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30000,"n":24793,"iv":5207,"t":30000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28315,"n":23401,"iv":4914,"t":28315,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":25000,"n":103306,"iv":21694,"t":125000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24950,"n":20620,"iv":4330,"t":24950,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":6,"p":23500,"n":116529,"iv":24471,"t":141000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24079,"n":19900,"iv":4179,"t":24079,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23300,"n":19256,"iv":4044,"t":23300,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23300,"n":19256,"iv":4044,"t":23300,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":23300,"n":38512,"iv":8088,"t":46600,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2025-01-12"},
+{"e":"Inactivo","c":"CHURN","d":2,"p":23500,"n":38843,"iv":8157,"t":47000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28799,"n":23801,"iv":4998,"t":28799,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23900,"n":19752,"iv":4148,"t":23900,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":25500,"n":21074,"iv":4426,"t":25500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Inactivo","c":"CHURN","d":4,"p":24000,"n":79339,"iv":16661,"t":96000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28919,"n":23900,"iv":5019,"t":28919,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":30250,"n":75000,"iv":15750,"t":90750,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":23000,"n":57025,"iv":11975,"t":69000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":37500,"n":30992,"iv":6508,"t":37500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":0,"n":0,"iv":0,"t":0,"f":"2026-02-10"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25500,"n":21074,"iv":4426,"t":25500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":25000,"n":103306,"iv":21694,"t":125000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28859,"n":23850,"iv":5009,"t":28859,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":23550,"n":38926,"iv":8174,"t":47100,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30747,"n":25411,"iv":5336,"t":30747,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25500,"n":42149,"iv":8851,"t":51000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29404,"n":24301,"iv":5103,"t":29404,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30855,"n":25500,"iv":5355,"t":30855,"f":"2025-01-12"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":23500,"n":97107,"iv":20393,"t":117500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":28996,"n":47927,"iv":10065,"t":57992,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":25000,"n":103306,"iv":21694,"t":125000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28859,"n":23850,"iv":5009,"t":28859,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":23550,"n":38926,"iv":8174,"t":47100,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29018,"n":23982,"iv":5036,"t":29018,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":7,"p":24000,"n":138843,"iv":29157,"t":168000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":36300,"n":90000,"iv":18900,"t":108900,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":10,"p":24801,"n":204967,"iv":43043,"t":248010,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24300,"n":20083,"iv":4217,"t":24300,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30000,"n":24793,"iv":5207,"t":30000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23002,"n":19010,"iv":3992,"t":23002,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25000,"n":41322,"iv":8678,"t":50000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24001,"n":39671,"iv":8331,"t":48002,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24502,"n":20250,"iv":4252,"t":24502,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":21600,"n":17851,"iv":3749,"t":21600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":23200,"n":38347,"iv":8053,"t":46400,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28919,"n":23900,"iv":5019,"t":28919,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2026-01-04"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":20248,"n":16734,"iv":3514,"t":20248,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23400,"n":19339,"iv":4061,"t":23400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":22500,"n":37190,"iv":7810,"t":45000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25500,"n":21074,"iv":4426,"t":25500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":4,"p":24300,"n":80331,"iv":16869,"t":97200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25500,"n":21074,"iv":4426,"t":25500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25000,"n":41322,"iv":8678,"t":50000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30000,"n":24793,"iv":5207,"t":30000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25500,"n":21074,"iv":4426,"t":25500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24500,"n":40496,"iv":8504,"t":49000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":21050,"n":17397,"iv":3653,"t":21050,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":29348,"n":48509,"iv":10187,"t":58696,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":23552,"n":58393,"iv":12263,"t":70656,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30250,"n":25000,"iv":5250,"t":30250,"f":"2026-04-01"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24052,"n":39755,"iv":8349,"t":48104,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":29042,"n":48003,"iv":10081,"t":58084,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24300,"n":40165,"iv":8435,"t":48600,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":6,"p":36300,"n":180000,"iv":37800,"t":217800,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24500,"n":40496,"iv":8504,"t":49000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24500,"n":40496,"iv":8504,"t":49000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29350,"n":24256,"iv":5094,"t":29350,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23800,"n":19669,"iv":4131,"t":23800,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":24000,"n":99174,"iv":20826,"t":120000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24500,"n":40496,"iv":8504,"t":49000,"f":"2025-01-12"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":23300,"n":19256,"iv":4044,"t":23300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25000,"n":41322,"iv":8678,"t":50000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24800,"n":20496,"iv":4304,"t":24800,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":4,"p":36300,"n":120000,"iv":25200,"t":145200,"f":"2025-01-12"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":28436,"n":23501,"iv":4935,"t":28436,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":12,"p":26751,"n":265299,"iv":55713,"t":321012,"f":"2025-01-12"},
+{"e":"Inactivo","c":"CHURN","d":3,"p":24550,"n":60868,"iv":12782,"t":73650,"f":"2026-02-03"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":26000,"n":21488,"iv":4512,"t":26000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24700,"n":20413,"iv":4287,"t":24700,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29018,"n":23982,"iv":5036,"t":29018,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":29375,"n":48554,"iv":10196,"t":58750,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23400,"n":19339,"iv":4061,"t":23400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23400,"n":19339,"iv":4061,"t":23400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29473,"n":24358,"iv":5115,"t":29473,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24602,"n":20332,"iv":4270,"t":24602,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":22900,"n":37851,"iv":7949,"t":45800,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29792,"n":24621,"iv":5171,"t":29792,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24000,"n":39669,"iv":8331,"t":48000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24601,"n":20331,"iv":4270,"t":24601,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":24300,"n":60248,"iv":12652,"t":72900,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":4,"p":36300,"n":120000,"iv":25200,"t":145200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29895,"n":24707,"iv":5188,"t":29895,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":23500,"n":58264,"iv":12236,"t":70500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2026-04-01"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30855,"n":25500,"iv":5355,"t":30855,"f":"2026-04-01"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25385,"n":20979,"iv":4406,"t":25385,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23400,"n":19339,"iv":4061,"t":23400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22900,"n":18926,"iv":3974,"t":22900,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22900,"n":18926,"iv":3974,"t":22900,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22900,"n":18926,"iv":3974,"t":22900,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23400,"n":19339,"iv":4061,"t":23400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22900,"n":18926,"iv":3974,"t":22900,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22900,"n":18926,"iv":3974,"t":22900,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25000,"n":41322,"iv":8678,"t":50000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30000,"n":24793,"iv":5207,"t":30000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25500,"n":21074,"iv":4426,"t":25500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24500,"n":40496,"iv":8504,"t":49000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30855,"n":25500,"iv":5355,"t":30855,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":29042,"n":48003,"iv":10081,"t":58084,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24300,"n":40165,"iv":8435,"t":48600,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29645,"n":24500,"iv":5145,"t":29645,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24601,"n":20331,"iv":4270,"t":24601,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":36300,"n":90000,"iv":18900,"t":108900,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":11,"p":24400,"n":221818,"iv":46582,"t":268400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":4,"p":24400,"n":80661,"iv":16939,"t":97600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24000,"n":39669,"iv":8331,"t":48000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24400,"n":20165,"iv":4235,"t":24400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":12,"p":24400,"n":241983,"iv":50817,"t":292800,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":24400,"n":100826,"iv":21174,"t":122000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":33275,"n":137500,"iv":28875,"t":166375,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":4,"p":23001,"n":76036,"iv":15968,"t":92004,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":23000,"n":57025,"iv":11975,"t":69000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23400,"n":19339,"iv":4061,"t":23400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24400,"n":20165,"iv":4235,"t":24400,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":4,"p":25000,"n":82645,"iv":17355,"t":100000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22900,"n":18926,"iv":3974,"t":22900,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24700,"n":20413,"iv":4287,"t":24700,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24700,"n":20413,"iv":4287,"t":24700,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22900,"n":18926,"iv":3974,"t":22900,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22900,"n":18926,"iv":3974,"t":22900,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25000,"n":41322,"iv":8678,"t":50000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":4,"p":24900,"n":82314,"iv":17286,"t":99600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25300,"n":20909,"iv":4391,"t":25300,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25500,"n":21074,"iv":4426,"t":25500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29587,"n":24452,"iv":5135,"t":29587,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23100,"n":19091,"iv":4009,"t":23100,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25302,"n":20911,"iv":4391,"t":25302,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":29042,"n":48003,"iv":10081,"t":58084,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24800,"n":40992,"iv":8608,"t":49600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25500,"n":21074,"iv":4426,"t":25500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24500,"n":40496,"iv":8504,"t":49000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29350,"n":24256,"iv":5094,"t":29350,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25500,"n":42149,"iv":8851,"t":51000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":7,"p":24500,"n":141736,"iv":29764,"t":171500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29040,"n":24000,"iv":5040,"t":29040,"f":"2026-02-27"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":4,"p":29018,"n":95927,"iv":20145,"t":116072,"f":"2026-03-18"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-13"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-13"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-20"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-21"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-21"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-21"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-24"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-27"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-04-01"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-05-11"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-05-20"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-05-21"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-05-21"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-05-21"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-05-22"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-05-28"},
+{"e":"Activo","c":"CLIENTE","d":6,"p":21500,"n":106612,"iv":22388,"t":129000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30000,"n":24793,"iv":5207,"t":30000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-02-10"},
+{"e":"Inactivo","c":"CHURN","d":1,"p":0,"n":0,"iv":0,"t":0,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24006,"n":19840,"iv":4166,"t":24006,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30776,"n":25435,"iv":5341,"t":30776,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":27393,"n":22639,"iv":4754,"t":27393,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":26000,"n":21488,"iv":4512,"t":26000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":23507,"n":58282,"iv":12239,"t":70521,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25000,"n":41322,"iv":8678,"t":50000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29996,"n":24790,"iv":5206,"t":29996,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23503,"n":19424,"iv":4079,"t":23503,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25003,"n":20664,"iv":4339,"t":25003,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":26000,"n":42975,"iv":9025,"t":52000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":29645,"n":49000,"iv":10290,"t":59290,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":22500,"n":37190,"iv":7810,"t":45000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23007,"n":19014,"iv":3993,"t":23007,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":22500,"n":18595,"iv":3905,"t":22500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":27296,"n":22559,"iv":4737,"t":27296,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24000,"n":39669,"iv":8331,"t":48000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30000,"n":24793,"iv":5207,"t":30000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24004,"n":19838,"iv":4166,"t":24004,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24300,"n":40165,"iv":8435,"t":48600,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":27551,"n":22769,"iv":4782,"t":27551,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":29850,"n":74008,"iv":15542,"t":89550,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29620,"n":24479,"iv":5141,"t":29620,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":30259,"n":50015,"iv":10503,"t":60518,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28435,"n":23500,"iv":4935,"t":28435,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24007,"n":19840,"iv":4167,"t":24007,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":23000,"n":38017,"iv":7983,"t":46000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24007,"n":19840,"iv":4167,"t":24007,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29645,"n":24500,"iv":5145,"t":29645,"f":"2026-04-01"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25508,"n":21081,"iv":4427,"t":25508,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":6,"p":29000,"n":143802,"iv":30198,"t":174000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25508,"n":21081,"iv":4427,"t":25508,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29182,"n":24117,"iv":5065,"t":29182,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29050,"n":24008,"iv":5042,"t":29050,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":29050,"n":48017,"iv":10083,"t":58100,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24008,"n":19841,"iv":4167,"t":24008,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28082,"n":23208,"iv":4874,"t":28082,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":22200,"n":55041,"iv":11559,"t":66600,"f":"2025-12-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29007,"n":23973,"iv":5034,"t":29007,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":24500,"n":40496,"iv":8504,"t":49000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":30855,"n":25500,"iv":5355,"t":30855,"f":"2026-04-01"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24000,"n":19835,"iv":4165,"t":24000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24009,"n":19842,"iv":4167,"t":24009,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24009,"n":19842,"iv":4167,"t":24009,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23700,"n":19587,"iv":4113,"t":23700,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":36300,"n":60000,"iv":12600,"t":72600,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25000,"n":20661,"iv":4339,"t":25000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23000,"n":19008,"iv":3992,"t":23000,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23200,"n":19174,"iv":4026,"t":23200,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29040,"n":24000,"iv":5040,"t":29040,"f":"2026-04-02"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24009,"n":19842,"iv":4167,"t":24009,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24009,"n":19842,"iv":4167,"t":24009,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":36300,"n":30000,"iv":6300,"t":36300,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":29645,"n":24500,"iv":5145,"t":29645,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":23500,"n":19421,"iv":4079,"t":23500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":28568,"n":23610,"iv":4958,"t":28568,"f":"2025-01-12"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":25713,"n":21250,"iv":4463,"t":25713,"f":"2026-01-08"},
+{"e":"Activo","c":"CLIENTE","d":3,"p":25713,"n":63751,"iv":13388,"t":77139,"f":"2026-01-08"},
+{"e":"Activo","c":"CLIENTE","d":5,"p":25713,"n":106252,"iv":22313,"t":128565,"f":"2026-01-08"},
+{"e":"Activo","c":"CLIENTE","d":2,"p":25500,"n":42149,"iv":8851,"t":51000,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":7,"p":24500,"n":141736,"iv":29764,"t":171500,"f":"2026-02-03"},
+{"e":"Activo","c":"CLIENTE","d":1,"p":24500,"n":20248,"iv":4252,"t":24500,"f":"2026-02-03"},
+];
+
+// ── CÁLCULOS ────────────────────────────────────────────────────────────
+const activos   = data.filter(r => r.e === 'Activo' && r.c === 'CLIENTE');
+const churns    = data.filter(r => r.e === 'Inactivo');
+const cobrados  = activos.filter(r => r.p > 0);
+const sinPrecio = activos.filter(r => r.p === 0);
+
+const totalNeto   = cobrados.reduce((s,r) => s + r.n, 0);
+const totalIva    = cobrados.reduce((s,r) => s + r.iv, 0);
+const totalRev    = cobrados.reduce((s,r) => s + r.t, 0);
+const dispActivos = activos.reduce((s,r) => s + r.d, 0);
+const dispPerdidos= churns.reduce((s,r) => s + r.d, 0);
+
+function fmt(n) {
+  return '$' + Math.round(n).toLocaleString('es-AR');
+}
+
+// Altas por mes (últimos 8)
+const mesLabels = [], altasCnt = [], revMes = [];
+for (let i = 7; i >= 0; i--) {
+  const d = new Date(2026, 5 - i, 1);
+  const lbl = d.toLocaleString('es-AR', {month:'short', year:'2-digit'});
+  mesLabels.push(lbl);
+  const rows = data.filter(r => {
+    const f = new Date(r.f);
+    return f.getMonth() === d.getMonth() && f.getFullYear() === d.getFullYear();
+  });
+  altasCnt.push(rows.length);
+  revMes.push(Math.round(rows.filter(r=>r.t>0).reduce((s,r)=>s+r.t,0)));
+}
+
+// ── RENDER ──────────────────────────────────────────────────────────────
+// KPI strip
+document.getElementById('kpi-strip').innerHTML = `
+  <div class="kpi-item"><div class="kpi-val">${activos.length}</div><div class="kpi-lbl">Clientes activos</div></div>
+  <div class="kpi-div"></div>
+  <div class="kpi-item"><div class="kpi-val" style="color:var(--green)">${dispActivos}</div><div class="kpi-lbl">Dispensers activos</div></div>
+  <div class="kpi-div"></div>
+  <div class="kpi-item"><div class="kpi-val" style="color:var(--red)">${churns.length}</div><div class="kpi-lbl">Clientes CHURN</div></div>
+  <div class="kpi-div"></div>
+  <div class="kpi-item"><div class="kpi-val" style="color:var(--amber)">${sinPrecio.length}</div><div class="kpi-lbl">Sin precio asignado</div></div>
+  <div class="kpi-div"></div>
+  <div class="kpi-item"><div class="kpi-val">${fmt(totalRev)}</div><div class="kpi-lbl">Revenue total c/IVA</div></div>
+`;
+
+// Grid clientes
+document.getElementById('grid-clientes').innerHTML = `
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-users"></i> Clientes activos</div>
+    <div class="mcard-val blue">${activos.length}</div>
+    <div class="mcard-delta">registrados actualmente</div>
+  </div>
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-droplet"></i> Dispensers activos</div>
+    <div class="mcard-val green">${dispActivos.toLocaleString('es-AR')}</div>
+    <div class="mcard-delta">unidades en campo</div>
+  </div>
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-droplet-off"></i> Dispensers perdidos</div>
+    <div class="mcard-val red">${dispPerdidos}</div>
+    <div class="mcard-delta">de ${churns.length} clientes CHURN</div>
+  </div>
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-user-x"></i> Clientes perdidos</div>
+    <div class="mcard-val red">${churns.length}</div>
+    <div class="mcard-delta">total baja / CHURN</div>
+  </div>
+`;
+
+// Grid facturación
+document.getElementById('grid-facturacion').innerHTML = `
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-coin"></i> Venta neta (sin IVA)</div>
+    <div class="mcard-val blue">${fmt(totalNeto)}</div>
+    <div class="mcard-delta">base imponible mensual</div>
+  </div>
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-receipt-tax"></i> IVA mensual</div>
+    <div class="mcard-val amber">${fmt(totalIva)}</div>
+    <div class="mcard-delta">21% sobre neto</div>
+  </div>
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-chart-arrows-vertical"></i> Revenue total (c/IVA)</div>
+    <div class="mcard-val green">${fmt(totalRev)}</div>
+    <div class="mcard-delta">facturado bruto mensual</div>
+  </div>
+`;
+
+// Grid cobros
+document.getElementById('grid-cobros').innerHTML = `
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-circle-check"></i> Cobrado mensual</div>
+    <div class="mcard-val green">${fmt(totalRev)}</div>
+    <div class="mcard-delta">${cobrados.length} clientes con precio asignado</div>
+  </div>
+  <div class="mcard">
+    <div class="mcard-label"><i class="ti ti-clock"></i> Clientes a cobrar</div>
+    <div class="mcard-val amber">${sinPrecio.length}</div>
+    <div class="mcard-delta">${sinPrecio.reduce((s,r)=>s+r.d,0)} dispensers sin facturar</div>
+  </div>
+`;
+
+// Chart altas
+new Chart(document.getElementById('chart-altas'), {
+  type: 'bar',
+  data: {
+    labels: mesLabels,
+    datasets: [{
+      label: 'Nuevos clientes',
+      data: altasCnt,
+      backgroundColor: '#B5D4F4',
+      borderColor: '#185FA5',
+      borderWidth: 1.5,
+      borderRadius: 5
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#888780' } },
+      y: { grid: { color: 'rgba(136,135,128,0.15)' }, ticks: { font: { size: 11 }, color: '#888780', stepSize: 1 } }
+    }
+  }
+});
+
+// Chart revenue mensual
+new Chart(document.getElementById('chart-revenue'), {
+  type: 'line',
+  data: {
+    labels: mesLabels,
+    datasets: [{
+      label: 'Revenue c/IVA',
+      data: revMes,
+      borderColor: '#185FA5',
+      backgroundColor: 'rgba(21,95,165,0.07)',
+      borderWidth: 2.5,
+      pointRadius: 5,
+      pointBackgroundColor: '#185FA5',
+      fill: true,
+      tension: 0.35
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#888780' } },
+      y: {
+        grid: { color: 'rgba(136,135,128,0.15)' },
+        ticks: {
+          font: { size: 11 }, color: '#888780',
+          callback: v => '$' + (v/1000000).toFixed(1) + 'M'
+        }
+      }
+    }
+  }
+});
+
+// Tabla a cobrar
+const tbody = document.getElementById('tbody-cobrar');
+sinPrecio.forEach((r, i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>${i + 1}</td>
+    <td>${new Date(r.f).toLocaleDateString('es-AR')}</td>
+    <td>${r.d} dispenser${r.d > 1 ? 's' : ''}</td>
+    <td><span class="badge b-amber">Sin precio</span></td>
+  `;
+  tbody.appendChild(tr);
+});
+if (sinPrecio.length === 0) {
+  tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#888780;padding:1.5rem">Sin clientes pendientes</td></tr>';
+}
+
+// Month buttons
+const meses = ['Oct 25','Nov 25','Dic 25','Ene 26','Feb 26','Mar 26','Abr 26','May 26','Jun 26'];
+document.getElementById('month-btns').innerHTML = meses.map((m, i) =>
+  `<button class="month-btn${i===8?' active':''}" onclick="document.querySelectorAll('.month-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">${m}</button>`
+).join('');
+</script>
+</body>
+</html>
